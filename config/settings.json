@@ -1,0 +1,53 @@
+{
+  "general": {
+    "app_name": "OmniReels AutoPoster",
+    "version": "1.1.0",
+    "scan_interval_seconds": 30,
+    "max_concurrent_uploads": 1,
+    "auto_archive_success": true,
+    "archive_folder": "processed",
+    "failed_folder": "failed"
+  },
+  "watch_folders": [
+    {
+      "path": "input/videos",
+      "type": "video",
+      "enabled": true
+    },
+    {
+      "path": "input/carousels",
+      "type": "carousel",
+      "enabled": true
+    }
+  ],
+  "scheduling": {
+    "auto_schedule_batch": true,
+    "mode": "daily_fixed_slots",
+    "carousel_time": "18:30",
+    "video_time": "11:30",
+    "prime_times": ["11:30", "18:30"],
+    "interval_minutes": 60,
+    "start_delay_minutes": 5
+  },
+  "trending_audio": {
+    "auto_trending_carousel": true,
+    "trending_folder": "input/audio_library/trending",
+    "fallback_folder": "input/audio_library"
+  },
+  "defaults": {
+    "platforms": ["tiktok", "youtube", "facebook", "facebook_2"],
+    "tags": ["#shorts", "#reels", "#fyp", "#viral", "#trending"],
+    "privacy": "public",
+    "carousel_seconds_per_image": 3.0,
+    "carousel_transition": true,
+    "carousel_resolution": [1080, 1920],
+    "bgm_volume": 0.25,
+    "keep_original_audio": true,
+    "cover_as_first_frame": false,
+    "cover_frame_duration": 0.5
+  },
+  "upload_retry": {
+    "max_retries": 3,
+    "retry_delay_seconds": 60
+  }
+}

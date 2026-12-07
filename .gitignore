@@ -1,0 +1,45 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.vscode/
+.idea/
+
+# Runtime SQLite databases & scratch states
+*.db
+data/autoposter.db
+data/omnireels.db
+data/publisher.db
+data/*.json
+data/rendered/*
+data/uploads/*
+scratch/
+dist/*.zip
+
+# Sensitive auth sessions, cookies & OAuth secrets
+data/sessions/*
+!data/sessions/.gitkeep
+config/client_secret.json
+*cookies*.json
+*youtube_token*.json
+
+# Root-level one-off debug media, HTML dumps, and audit artifacts
+/*.png
+/*.wav
+/*.mp3
+/*.mp4
+/*.html
+/*.txt
+!requirements.txt
+/fb_reel_data.json
+/tt_*.json
+
+# Processed & Failed archives
+processed/*
+!processed/.gitkeep
+failed/*
+!failed/.gitkeep
+
+# Bundled scene temporary audio/video renders
+engines/video/out/*

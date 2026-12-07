@@ -1,0 +1,21 @@
+{
+  "note": "Default topic rotation for the MCNA daily carousel automation. The scheduled task reads topic_log.md to find the last-used index, then produces the next one in this list. When the list is exhausted, loop back to index 0 but go one level deeper / more advanced, and note that explicitly in the carousel (e.g. 'Python nâng cao', 'SQL nâng cao') so it never feels like a repeat.",
+  "rotation": [
+    { "slug": "python-intermediate", "title": "Python trung cấp: OOP, exception, file", "angle": "Từ biết code đến viết ứng dụng thật: class & object, try/except, đọc/ghi file — với ví dụ cụ thể, không lý thuyết suông." },
+    { "slug": "python-data-structures", "title": "Xử lý dữ liệu với List & Dictionary", "angle": "Một tình huống cụ thể: có 50 dòng dữ liệu khách hàng, dùng list/dict để lọc, đếm, gộp nhóm — code thật, chạy được." },
+    { "slug": "pandas-intro", "title": "Làm quen Pandas: DataFrame là gì", "angle": "Đọc file CSV/Excel thật bằng 2 dòng lệnh, so sánh trực tiếp với thao tác tương đương trên Excel." },
+    { "slug": "pandas-filter-group", "title": "Lọc, nhóm, tính toán với Pandas", "angle": "3 lệnh dùng nhiều nhất: filter theo điều kiện, groupby tính tổng/trung bình, sort_values — thay Pivot Table, có ví dụ số liệu cụ thể." },
+    { "slug": "python-visualization", "title": "Trực quan hoá dữ liệu bằng Python", "angle": "Khi nào vẽ nhanh bằng matplotlib/seaborn thay vì mở Power BI — ví dụ kiểm tra dữ liệu trước khi lên dashboard chính thức." },
+    { "slug": "sql-intro", "title": "SQL nhập môn: SELECT, WHERE", "angle": "Viết câu SQL đầu tiên để trả lời một câu hỏi kinh doanh cụ thể (vd doanh thu theo chi nhánh), so sánh với lọc trong Excel." },
+    { "slug": "sql-join-groupby", "title": "SQL nâng cao: JOIN, GROUP BY", "angle": "Kết hợp 2 bảng dữ liệu thật (đơn hàng + khách hàng) để trả lời câu hỏi mà 1 bảng không đủ." },
+    { "slug": "sql-python-combo", "title": "Kết hợp Python + SQL trong một pipeline", "angle": "Dùng Python để chạy truy vấn SQL, xử lý kết quả, và xuất báo cáo — luồng thực tế của một DA." },
+    { "slug": "ai-automation-what", "title": "AI Automation là gì, DA dùng để làm gì", "angle": "3 việc DA hay tự động hoá nhất: lấy dữ liệu định kỳ, làm sạch dữ liệu, gửi báo cáo — không cần biết lập trình chuyên sâu." },
+    { "slug": "automation-script-report", "title": "Viết script Python tự động gửi báo cáo", "angle": "Luồng cụ thể: đọc dữ liệu mới nhất → tính số liệu → gửi email/Slack tự động mỗi sáng, không cần mở máy tính." },
+    { "slug": "ai-api-summary", "title": "Kết hợp Python + AI API để tóm tắt số liệu", "angle": "Dữ liệu thô vào, AI trả về vài câu nhận xét bằng tiếng Việt — người dùng chỉ cần review thay vì viết từ đầu." },
+    { "slug": "ai-agent-intro", "title": "Xây dựng AI Agent đơn giản đầu tiên", "angle": "Một agent nhỏ tự động đọc yêu cầu, gọi đúng hàm/API, trả kết quả — không cần hiểu sâu về ML." },
+    { "slug": "prompt-engineering", "title": "Prompt Engineering cho người mới", "angle": "3 nguyên tắc viết prompt để AI trả lời đúng ý, kèm ví dụ prompt tệ vs prompt tốt cho cùng một tác vụ." },
+    { "slug": "data-engineering-intro", "title": "Data Engineering nhập môn: pipeline là gì", "angle": "Một pipeline dữ liệu tối giản: thu thập → làm sạch → lưu trữ → sẵn sàng cho phân tích, ví dụ cụ thể theo ngày." },
+    { "slug": "etl-basics", "title": "ETL cơ bản: Extract, Transform, Load", "angle": "Từng bước ETL với một nguồn dữ liệu thật (vd file log bán hàng hàng ngày), giải thích vì sao tách 3 bước này." },
+    { "slug": "roadmap-recap", "title": "Recap: lộ trình từ Python đến AI Automation", "angle": "Nhìn lại toàn bộ chặng đường đã học, tổng hợp 3 lớp kỹ năng nên xây theo thứ tự, hé lộ hướng đi tiếp theo." }
+  ]
+}

@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OmniReels AutoPoster - Tự Động Đăng Video Đa Nền Tảng</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    [x-cloak] { display: none !important; }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans" x-data="appData()" x-init="initApp()">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900/80 backdrop-blur border-b border-slate-800 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i data-lucide="video" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+            OmniReels AutoPoster
+          </h1>
+          <p class="text-xs text-slate-400">TikTok • YouTube Shorts • Facebook Reels</p>
+        </div>
+      </div>
+
+      <!-- Quick Action Controls -->
+      <div class="flex items-center space-x-3">
+        <!-- Watcher Status Badge -->
+        <button @click="toggleScheduler()" class="flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-medium transition"
+          :class="status.scheduler_running ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20'">
+          <span class="w-2 h-2 rounded-full" :class="status.scheduler_running ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'"></span>
+          <span x-text="status.scheduler_running ? 'Auto Watcher: ĐANG CHẠY' : 'Auto Watcher: TẠM DỪNG'"></span>
+        </button>
+
+        <!-- Scan Button -->
+        <button @click="triggerScanNow()" :disabled="scanning" class="flex items-center space-x-2 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-600/30 transition disabled:opacity-50">
+          <i data-lucide="refresh-cw" class="w-4 h-4" :class="{'animate-spin': scanning}"></i>
+          <span x-text="scanning ? 'Đang quét...' : 'Quét thư mục ngay'"></span>
+        </button>
+
+        <!-- Dispatch Schedules Button -->
+        <button @click="dispatchSchedules()" :disabled="dispatching" class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 transition disabled:opacity-50" title="Tải lên và lên lịch trước trên TikTok, YouTube Shorts và Facebook Reels">
+          <i data-lucide="calendar" class="w-4 h-4" :class="{'animate-spin': dispatching}"></i>
+          <span x-text="dispatching ? 'Đang lên lịch...' : 'Lên lịch trước lên Cloud'"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Stats Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-400 uppercase">Tổng bài trong DB</p>
+          <p class="text-2xl font-bold text-white mt-1" x-text="status.stats?.total || 0"></p>
+        </div>
+        <div class="p-3 bg-slate-800 rounded-lg text-slate-400">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-emerald-400 uppercase">Đã đăng thành công</p>
+          <p class="text-2xl font-bold text-emerald-400 mt-1" x-text="status.stats?.completed || 0"></p>
+        </div>
+        <div class="p-3 bg-emerald-500/10 rounded-lg text-emerald-400">
+          <i data-lucide="check-circle" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-amber-400 uppercase">Đang chờ xử lý</p>
+          <p class="text-2xl font-bold text-amber-400 mt-1" x-text="status.stats?.pending || 0"></p>
+        </div>
+        <div class="p-3 bg-amber-500/10 rounded-lg text-amber-400">
+          <i data-lucide="clock" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-rose-400 uppercase">Lỗi / Thất bại</p>
+          <p class="text-2xl font-bold text-rose-400 mt-1" x-text="status.stats?.failed || 0"></p>
+        </div>
+        <div class="p-3 bg-rose-500/10 rounded-lg text-rose-400">
+          <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex border-b border-slate-800 space-x-6 text-sm font-medium">
+      <button @click="activeTab = 'queue'" :class="activeTab === 'queue' ? 'text-emerald-400 border-b-2 border-emerald-400 pb-3' : 'text-slate-400 hover:text-slate-200 pb-3 flex items-center space-x-2'">
+        <i data-lucide="list" class="w-4 h-4 inline-block mr-1"></i> Hàng đợi & Lịch sử
+      </button>
+      <button @click="activeTab = 'carousel'" :class="activeTab === 'carousel' ? 'text-emerald-400 border-b-2 border-emerald-400 pb-3' : 'text-slate-400 hover:text-slate-200 pb-3 flex items-center space-x-2'">
+        <i data-lucide="sparkles" class="w-4 h-4 inline-block mr-1"></i> Tạo Carousel TikTok & Nhạc
+      </button>
+      <button @click="activeTab = 'manual'" :class="activeTab === 'manual' ? 'text-emerald-400 border-b-2 border-emerald-400 pb-3' : 'text-slate-400 hover:text-slate-200 pb-3 flex items-center space-x-2'">
+        <i data-lucide="upload-cloud" class="w-4 h-4 inline-block mr-1"></i> Đăng Video Mới
+      </button>
+      <button @click="activeTab = 'accounts'" :class="activeTab === 'accounts' ? 'text-emerald-400 border-b-2 border-emerald-400 pb-3' : 'text-slate-400 hover:text-slate-200 pb-3 flex items-center space-x-2'">
+        <i data-lucide="key" class="w-4 h-4 inline-block mr-1"></i> Tài khoản & Nền tảng
+      </button>
+      <button @click="activeTab = 'settings'" :class="activeTab === 'settings' ? 'text-emerald-400 border-b-2 border-emerald-400 pb-3' : 'text-slate-400 hover:text-slate-200 pb-3 flex items-center space-x-2'">
+        <i data-lucide="folder-cog" class="w-4 h-4 inline-block mr-1"></i> Cấu hình Thư mục Quét
+      </button>
+    </div>
+
+    <!-- TAB 1: HÀNG ĐỢI & LỊCH SỬ ĐĂNG BÀI -->
+    <div x-show="activeTab === 'queue'" class="space-y-4">
+
+      <!-- Process Specific Folder Bar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row items-center gap-3 shadow-md">
+        <div class="flex items-center gap-2 text-slate-200 text-xs font-semibold whitespace-nowrap">
+          <i data-lucide="folder-cog" class="w-4 h-4 text-emerald-400"></i>
+          <span>Đăng riêng 1 thư mục:</span>
+        </div>
+        <input type="text" x-model="singleFolderPath" placeholder="Nhập đường dẫn thư mục (VD: D:\Videos\bai_viet_01 hoặc D:\ThuMucTongChuaNhieuBai)..."
+          class="flex-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono">
+        <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer whitespace-nowrap px-1">
+          <input type="checkbox" x-model="isParentFolder" class="accent-emerald-500 rounded">
+          <span>Thư mục cha (quét các thư mục con)</span>
+        </label>
+        <div class="flex items-center gap-2 w-full md:w-auto">
+          <button @click="processSingleFolder(true)" :disabled="processingFolder || !singleFolderPath.trim()"
+            class="flex-1 md:flex-none px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-lg shadow-emerald-600/20 disabled:opacity-50 flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span x-text="processingFolder ? 'Đang xử lý...' : 'Quét & Đăng Ngay'"></span>
+          </button>
+          <button @click="processSingleFolder(false)" :disabled="processingFolder || !singleFolderPath.trim()"
+            class="flex-1 md:flex-none px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold disabled:opacity-50 whitespace-nowrap transition">
+            Chỉ nạp hàng đợi
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+          <span>Danh sách bài đăng</span>
+          <span class="text-xs bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full" x-text="jobs.length + ' bài'"></span>
+        </h2>
+        <div class="flex items-center space-x-2">
+          <label class="text-xs text-slate-400">Lọc:</label>
+          <select x-model="filterStatus" @change="fetchJobs()" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-300">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="pending">Đang chờ xử lý</option>
+            <option value="completed">Đã xuất bản thành công</option>
+            <option value="failed">Thất bại</option>
+          </select>
+          <button @click="fetchJobs()" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Jobs Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950/60 text-slate-400 uppercase tracking-wider border-b border-slate-800">
+              <tr>
+                <th class="px-4 py-3">Bài đăng / Tiêu đề</th>
+                <th class="px-4 py-3">Loại</th>
+                <th class="px-4 py-3">Nền tảng</th>
+                <th class="px-4 py-3">Trạng thái</th>
+                <th class="px-4 py-3">Thời gian tạo</th>
+                <th class="px-4 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              <template x-for="job in jobs" :key="job.id">
+                <tr class="hover:bg-slate-800/40 transition">
+                  <td class="px-4 py-3">
+                    <div class="font-medium text-slate-200 text-sm max-w-xs sm:max-w-md truncate" x-text="job.title"></div>
+                    <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+                      <span class="truncate max-w-xs" x-text="job.source_path"></span>
+                      <template x-if="job.cover_path">
+                        <span class="text-emerald-400 font-mono text-[10px] bg-emerald-950/60 px-1.5 py-0.2 rounded border border-emerald-800/40">Cover OK</span>
+                      </template>
+                      <template x-if="job.audio_path">
+                        <span class="text-cyan-400 font-mono text-[10px] bg-cyan-950/60 px-1.5 py-0.2 rounded border border-cyan-800/40">BGM OK</span>
+                      </template>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-0.5 rounded text-[11px] font-medium"
+                      :class="job.media_type === 'carousel' ? 'bg-purple-900/40 text-purple-300 border border-purple-700/50' : 'bg-blue-900/40 text-blue-300 border border-blue-700/50'"
+                      x-text="job.media_type === 'carousel' ? 'TikTok Carousel' : 'Video/Short'"></span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center space-x-1">
+                      <template x-for="p in job.target_platforms" :key="p">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
+                          :class="{
+                            'bg-pink-950 text-pink-400 border border-pink-800/40': p === 'tiktok',
+                            'bg-red-950 text-red-400 border border-red-800/40': p === 'youtube',
+                            'bg-blue-950 text-blue-400 border border-blue-800/40': p === 'facebook'
+                          }" x-text="p"></span>
+                      </template>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold flex items-center w-max gap-1"
+                      :class="{
+                        'bg-emerald-950 text-emerald-400 border border-emerald-800/50': job.status === 'completed',
+                        'bg-amber-950 text-amber-400 border border-amber-800/50': job.status === 'pending' || job.status === 'scheduled',
+                        'bg-cyan-950 text-cyan-400 border border-cyan-800/50 animate-pulse': job.status === 'processing',
+                        'bg-rose-950 text-rose-400 border border-rose-800/50': job.status === 'failed' || job.status === 'partial_failed'
+                      }">
+                      <span class="w-1.5 h-1.5 rounded-full"
+                        :class="{
+                          'bg-emerald-400': job.status === 'completed',
+                          'bg-amber-400': job.status === 'pending' || job.status === 'scheduled',
+                          'bg-cyan-400': job.status === 'processing',
+                          'bg-rose-400': job.status === 'failed' || job.status === 'partial_failed'
+                        }"></span>
+                      <span x-text="formatStatus(job.status)"></span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-slate-400 text-[11px]" x-text="formatDate(job.created_at)"></td>
+                  <td class="px-4 py-3 text-right">
+                    <div class="flex items-center justify-end space-x-1">
+                      <button @click="openJobDetails(job)" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded" title="Xem chi tiết & Log">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button @click="publishJobNow(job.id)" class="px-2 py-1 bg-emerald-600/80 hover:bg-emerald-500 text-white rounded text-[11px] font-medium" title="Đăng ngay">
+                        Đăng ngay
+                      </button>
+                      <button @click="deleteJob(job.id)" class="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-400 rounded" title="Xóa">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="jobs.length === 0">
+                <td colspan="6" class="px-4 py-8 text-center text-slate-500">
+                  Chưa có bài đăng nào trong hàng đợi. Thêm video vào thư mục <code class="text-emerald-400">input/videos/</code> hoặc <code class="text-purple-400">input/carousels/</code>!
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: TẠO TIKTOK CAROUSEL VỚI NHẠC & COVER -->
+    <div x-show="activeTab === 'carousel'" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i data-lucide="images" class="w-5 h-5 text-purple-400"></i>
+            Tạo Bộ TikTok Carousel (Ảnh Lướt + Nhạc Nền + Cover)
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Tự động căn chỉnh ảnh theo chuẩn dọc 9:16 (1080x1920) với nền mờ thẩm mỹ, chèn ảnh bìa Cover và ghép nhạc nền theo thời lượng lướt ảnh.
+          </p>
+        </div>
+
+        <form @submit.prevent="generateCarouselPreview()" class="space-y-4">
+          <!-- Slide Images Input -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">
+              1. Chọn bộ ảnh Slide Carousel (chọn 2 đến 15 ảnh) *
+            </label>
+            <input type="file" id="carouselImagesInput" multiple accept="image/*" required
+              class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-950 file:text-purple-300 hover:file:bg-purple-900 cursor-pointer bg-slate-950 rounded-lg p-2 border border-slate-800">
+          </div>
+
+          <!-- Cover Image Input -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">
+              2. Ảnh bìa Cover Card (hiển thị trang đầu tiên)
+            </label>
+            <input type="file" id="carouselCoverInput" accept="image/*"
+              class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-950 file:text-emerald-300 hover:file:bg-emerald-900 cursor-pointer bg-slate-950 rounded-lg p-2 border border-slate-800">
+          </div>
+
+          <!-- Audio Input -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">
+              3. Nhạc nền lồng vào Carousel (MP3, WAV, M4A)
+            </label>
+            <input type="file" id="carouselAudioInput" accept="audio/*"
+              class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-cyan-950 file:text-cyan-300 hover:file:bg-cyan-900 cursor-pointer bg-slate-950 rounded-lg p-2 border border-slate-800">
+          </div>
+
+          <!-- Duration per slide -->
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-300 mb-1">
+              <span>Thời gian hiển thị mỗi slide ảnh:</span>
+              <span class="text-purple-400 font-bold" x-text="carouselDuration + ' giây'"></span>
+            </div>
+            <input type="range" min="1.5" max="6.0" step="0.5" x-model="carouselDuration"
+              class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-purple-500">
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" :disabled="renderingCarousel"
+            class="w-full py-2.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold text-xs shadow-lg shadow-purple-600/20 flex items-center justify-center space-x-2 transition disabled:opacity-50">
+            <i data-lucide="play" class="w-4 h-4" :class="{'animate-spin': renderingCarousel}"></i>
+            <span x-text="renderingCarousel ? 'Đang ghép ảnh & nhạc (FFmpeg)...' : 'Xem trước Video 9:16'"></span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Preview Player Column -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col items-center justify-center space-y-4">
+        <h3 class="text-sm font-semibold text-slate-300">Trình xem trước Video Dọc Chuẩn 9:16</h3>
+
+        <template x-if="previewVideoUrl">
+          <div class="space-y-4 flex flex-col items-center w-full">
+            <div class="w-64 h-[440px] bg-black rounded-xl overflow-hidden shadow-2xl border border-slate-700">
+              <video :src="previewVideoUrl" controls autoplay loop class="w-full h-full object-cover"></video>
+            </div>
+            <button @click="addPreviewToQueue()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-lg shadow-emerald-600/30 flex items-center space-x-2">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span>Thêm video này vào Hàng Đợi Đăng Bài</span>
+            </button>
+          </div>
+        </template>
+
+        <template x-if="!previewVideoUrl">
+          <div class="text-center p-12 text-slate-500 space-y-3">
+            <div class="w-16 h-16 mx-auto rounded-full bg-slate-800/80 flex items-center justify-center text-slate-400">
+              <i data-lucide="smartphone" class="w-8 h-8"></i>
+            </div>
+            <p class="text-xs">Chọn ảnh và nhạc ở khung bên trái rồi bấm <strong>"Xem trước Video 9:16"</strong> để phát trực tiếp tại đây.</p>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- TAB 3: ĐĂNG THỦ CÔNG (MANUAL POST) -->
+    <div x-show="activeTab === 'manual'" class="max-w-2xl mx-auto bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+      <h2 class="text-base font-semibold text-white flex items-center gap-2">
+        <i data-lucide="upload" class="w-5 h-5 text-emerald-400"></i>
+        Tạo bài đăng Video thủ công
+      </h2>
+
+      <form @submit.prevent="submitManualPost()" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">File Video (MP4, MOV) *</label>
+          <input type="file" id="manualVideoInput" accept="video/*" required
+            class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-950 file:text-emerald-300 hover:file:bg-emerald-900 cursor-pointer bg-slate-950 rounded-lg p-2 border border-slate-800">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Ảnh bìa Cover (Tùy chọn)</label>
+            <input type="file" id="manualCoverInput" accept="image/*"
+              class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-slate-800 file:text-slate-300 cursor-pointer bg-slate-950 rounded-lg p-1.5 border border-slate-800">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nhạc nền BGM (Tùy chọn)</label>
+            <input type="file" id="manualAudioInput" accept="audio/*"
+              class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-slate-800 file:text-slate-300 cursor-pointer bg-slate-950 rounded-lg p-1.5 border border-slate-800">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Tiêu đề bài đăng *</label>
+          <input type="text" x-model="manualForm.title" required placeholder="Nhập tiêu đề hấp dẫn..."
+            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Mô tả / Caption</label>
+          <textarea rows="3" x-model="manualForm.description" placeholder="Viết mô tả hoặc nội dung chi tiết..."
+            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Hashtags (cách nhau bởi dấu phẩy)</label>
+          <input type="text" x-model="manualForm.tags" placeholder="#shorts, #reels, #fyp, #trending"
+            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <template x-for="tag in ['#fyp', '#shorts', '#reels', '#viral', '#trending', '#review', '#tiktokvietnam']" :key="tag">
+              <button type="button" @click="appendTag(tag)" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-0.5 rounded-full transition" x-text="tag"></button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Platform Selection -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-2">Chọn nền tảng xuất bản:</label>
+          <div class="flex space-x-4">
+            <label class="flex items-center space-x-2 text-xs cursor-pointer">
+              <input type="checkbox" x-model="manualForm.platforms.tiktok" class="accent-pink-500 rounded">
+              <span class="text-pink-400 font-semibold">TikTok</span>
+            </label>
+            <label class="flex items-center space-x-2 text-xs cursor-pointer">
+              <input type="checkbox" x-model="manualForm.platforms.youtube" class="accent-red-500 rounded">
+              <span class="text-red-400 font-semibold">YouTube Shorts</span>
+            </label>
+            <label class="flex items-center space-x-2 text-xs cursor-pointer">
+              <input type="checkbox" x-model="manualForm.platforms.facebook" class="accent-blue-500 rounded">
+              <span class="text-blue-400 font-semibold">Facebook Reels</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" :disabled="submittingManual"
+          class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition disabled:opacity-50">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span x-text="submittingManual ? 'Đang tải lên & nạp hàng đợi...' : 'Nạp vào Hàng Đợi Đăng Bài'"></span>
+        </button>
+      </form>
+    </div>
+
+    <!-- TAB 4: CẤU HÌNH TÀI KHOẢN & XÁC THỰC -->
+    <div x-show="activeTab === 'accounts'" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- TikTok Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-white flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-pink-500"></span> TikTok
+          </h3>
+          <span class="text-[11px] px-2 py-0.5 rounded font-mono"
+            :class="status.platforms?.tiktok?.configured ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/40' : 'bg-slate-800 text-slate-400'"
+            x-text="status.platforms?.tiktok?.configured ? 'Đã kết nối' : 'Chưa cấu hình'"></span>
+        </div>
+        <p class="text-xs text-slate-400">
+          Hỗ trợ đăng tải trực tiếp qua TikTok Studio Web (Playwright cookies/session) hoặc Content Posting API.
+        </p>
+
+        <div class="space-y-3 pt-2">
+          <div>
+            <label class="block text-[11px] text-slate-300 font-medium mb-1">Phương thức xác thực:</label>
+            <select x-model="accountsConfig.tiktok.auth_mode" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-300">
+              <option value="browser_cookies">Phiên trình duyệt (Cookies / Persistent Profile)</option>
+              <option value="api">TikTok Content Posting API (Developer)</option>
+            </select>
+          </div>
+
+          <template x-if="accountsConfig.tiktok.auth_mode === 'browser_cookies'">
+            <div class="space-y-2">
+              <p class="text-[11px] text-slate-400">
+                Chạy lệnh để mở cửa sổ trình duyệt đăng nhập lưu session:
+              </p>
+              <div class="bg-slate-950 p-2 rounded text-[11px] font-mono text-emerald-400 select-all border border-slate-800">
+                python cli.py login --platform tiktok
+              </div>
+            </div>
+          </template>
+
+          <template x-if="accountsConfig.tiktok.auth_mode === 'api'">
+            <div class="space-y-2">
+              <label class="block text-[11px] text-slate-300">API Access Token:</label>
+              <input type="text" x-model="accountsConfig.tiktok.api_access_token" placeholder="Bearer ..."
+                class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200">
+            </div>
+          </template>
+
+          <button @click="saveAccounts()" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs font-medium">
+            Lưu cài đặt TikTok
+          </button>
+        </div>
+      </div>
+
+      <!-- YouTube Shorts Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-white flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-red-500"></span> YouTube Shorts
+          </h3>
+          <span class="text-[11px] px-2 py-0.5 rounded font-mono"
+            :class="status.platforms?.youtube?.configured ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/40' : 'bg-slate-800 text-slate-400'"
+            x-text="status.platforms?.youtube?.configured ? 'Đã kết nối' : 'Chưa cấu hình'"></span>
+        </div>
+        <p class="text-xs text-slate-400">
+          Sử dụng YouTube Data API v3 chính thức với luồng Google OAuth2 an toàn, hỗ trợ đặt thumbnail và hashtag #Shorts tự động.
+        </p>
+
+        <div class="space-y-3 pt-2">
+          <div>
+            <label class="block text-[11px] text-slate-300 font-medium mb-1">Đường dẫn file Client Secret JSON:</label>
+            <input type="text" x-model="accountsConfig.youtube.client_secrets_file" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-200 font-mono">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-300 font-medium mb-1">Danh mục YouTube mặc định:</label>
+            <select x-model="accountsConfig.youtube.default_category_id" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-300">
+              <option value="22">22 - Mọi người & Blog</option>
+              <option value="24">24 - Giải trí</option>
+              <option value="28">28 - Khoa học & Công nghệ</option>
+              <option value="27">27 - Giáo dục</option>
+              <option value="10">10 - Âm nhạc</option>
+            </select>
+          </div>
+          <div class="bg-slate-950 p-2 rounded text-[11px] font-mono text-emerald-400 select-all border border-slate-800">
+            python cli.py auth --platform youtube
+          </div>
+          <button @click="saveAccounts()" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs font-medium">
+            Lưu cài đặt YouTube
+          </button>
+        </div>
+      </div>
+
+      <!-- Facebook Reels Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-white flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-blue-500"></span> Facebook Reels
+          </h3>
+          <span class="text-[11px] px-2 py-0.5 rounded font-mono"
+            :class="status.platforms?.facebook?.configured ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/40' : 'bg-slate-800 text-slate-400'"
+            x-text="status.platforms?.facebook?.configured ? 'Đã kết nối' : 'Chưa cấu hình'"></span>
+        </div>
+        <p class="text-xs text-slate-400">
+          Sử dụng Meta Graph API (Reels Publishing API cho Facebook Page) đăng video cực nhanh và mượt mà.
+        </p>
+
+        <div class="space-y-3 pt-2">
+          <div>
+            <label class="block text-[11px] text-slate-300 font-medium mb-1">Facebook Page ID:</label>
+            <input type="text" x-model="accountsConfig.facebook.page_id" placeholder="VD: 100083928172635"
+              class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-200">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-300 font-medium mb-1">Page Access Token:</label>
+            <input type="password" x-model="accountsConfig.facebook.page_access_token" placeholder="EAA..."
+              class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-200 font-mono">
+          </div>
+          <button @click="saveAccounts()" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs font-medium">
+            Lưu cài đặt Facebook
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: QUẢN LÝ THƯ MỤC QUÉT TỰ ĐỘNG & SETTINGS -->
+    <div x-show="activeTab === 'settings'" class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-6">
+      <div>
+        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+          <i data-lucide="folders" class="w-5 h-5 text-emerald-400"></i>
+          Quản lý Thư mục Quét Video / Carousel Tự Động
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">
+          Hệ thống sẽ định kỳ kiểm tra các thư mục này. Chỉ cần thả video hoặc bộ ảnh carousel vào, hệ thống sẽ tự động ghép cover, lồng nhạc và đăng lên các nền tảng!
+        </p>
+      </div>
+
+      <!-- Watch Folders List -->
+      <div class="space-y-3">
+        <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Danh sách thư mục đang theo dõi:</label>
+        <template x-for="(wf, idx) in settings.watch_folders" :key="idx">
+          <div class="flex items-center justify-between p-3 bg-slate-950 border border-slate-800 rounded-lg">
+            <div class="flex items-center space-x-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
+                :class="wf.type === 'carousel' ? 'bg-purple-950 text-purple-400 border border-purple-800' : 'bg-blue-950 text-blue-400 border border-blue-800'"
+                x-text="wf.type"></span>
+              <span class="text-xs font-mono text-slate-300" x-text="wf.path"></span>
+            </div>
+            <div class="flex items-center space-x-3">
+              <label class="flex items-center space-x-1.5 text-xs text-slate-400 cursor-pointer">
+                <input type="checkbox" x-model="wf.enabled" class="accent-emerald-500 rounded">
+                <span>Bật quét</span>
+              </label>
+              <button @click="settings.watch_folders.splice(idx, 1)" class="p-1 text-slate-500 hover:text-rose-400">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </template>
+
+        <!-- Add Folder Row -->
+        <div class="flex gap-2 pt-2">
+          <input type="text" x-model="newFolderPath" placeholder="Nhập đường dẫn thư mục mới (VD: D:/VideosToPost)..."
+            class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200">
+          <select x-model="newFolderType" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-300">
+            <option value="video">Loại Video</option>
+            <option value="carousel">Loại Carousel</option>
+          </select>
+          <button @click="addWatchFolder()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold">
+            Thêm thư mục
+          </button>
+        </div>
+      </div>
+
+      <!-- Additional Global Settings -->
+      <div class="border-t border-slate-800 pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Chu kỳ quét tự động (giây):</label>
+          <input type="number" x-model.number="settings.general.scan_interval_seconds" class="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-xs text-slate-200">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Âm lượng BGM khi ghép vào video (0.0 đến 1.0):</label>
+          <input type="number" step="0.05" min="0.0" max="1.0" x-model.number="settings.defaults.bgm_volume" class="w-full bg-slate-950 border border-slate-800 rounded px-3 py-1.5 text-xs text-slate-200">
+        </div>
+        <div class="flex items-center space-x-2 pt-2">
+          <input type="checkbox" id="coverFirstFrame" x-model="settings.defaults.cover_as_first_frame" class="accent-emerald-500 rounded">
+          <label for="coverFirstFrame" class="text-xs text-slate-300 cursor-pointer">
+            Chèn ảnh cover làm khung hình đầu tiên (0.5s) để hiển thị thumbnail tự động trên TikTok & Reels
+          </label>
+        </div>
+        <div class="flex items-center space-x-2 pt-2">
+          <input type="checkbox" id="archiveSuccess" x-model="settings.general.auto_archive_success" class="accent-emerald-500 rounded">
+          <label for="archiveSuccess" class="text-xs text-slate-300 cursor-pointer">
+            Tự động di chuyển video đã đăng thành công vào thư mục lưu trữ (<code class="text-emerald-400">processed/</code>)
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-3">
+        <button @click="saveSettings()" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-lg shadow-emerald-600/30">
+          Lưu tất cả Cấu hình
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Job Details Modal -->
+  <div x-cloak x-show="selectedJobModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-lg w-full p-6 space-y-4 shadow-2xl" @click.away="selectedJobModal = false">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i>
+          Chi tiết bài đăng #<span x-text="selectedJob?.id"></span>
+        </h3>
+        <button @click="selectedJobModal = false" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <span class="text-slate-400">Tiêu đề:</span>
+          <p class="font-semibold text-slate-200 mt-0.5" x-text="selectedJob?.title"></p>
+        </div>
+        <div>
+          <span class="text-slate-400">Đường dẫn nguồn:</span>
+          <p class="font-mono text-slate-300 bg-slate-950 p-1.5 rounded mt-0.5 break-all" x-text="selectedJob?.source_path"></p>
+        </div>
+        <div>
+          <span class="text-slate-400">Video đã xử lý (Rendered):</span>
+          <p class="font-mono text-slate-300 bg-slate-950 p-1.5 rounded mt-0.5 break-all" x-text="selectedJob?.video_path"></p>
+        </div>
+
+        <div>
+          <span class="text-slate-400 font-semibold uppercase">Nhật ký xuất bản theo nền tảng:</span>
+          <div class="space-y-2 mt-1">
+            <template x-for="log in selectedJob?.platform_logs" :key="log.id">
+              <div class="p-2.5 rounded bg-slate-950 border border-slate-800 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold uppercase tracking-wider text-[11px]" x-text="log.platform"></span>
+                  <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold"
+                    :class="log.status === 'success' ? 'bg-emerald-950 text-emerald-400' : 'bg-rose-950 text-rose-400'"
+                    x-text="log.status"></span>
+                </div>
+                <template x-if="log.post_url">
+                  <p class="text-[11px] text-emerald-400 truncate">
+                    Link: <a :href="log.post_url" target="_blank" class="underline" x-text="log.post_url"></a>
+                  </p>
+                </template>
+                <template x-if="log.error_log">
+                  <p class="text-[11px] text-rose-400 break-all font-mono" x-text="'Lỗi: ' + log.error_log"></p>
+                </template>
+              </div>
+            </template>
+            <div x-show="!selectedJob?.platform_logs || selectedJob?.platform_logs.length === 0" class="text-slate-500 italic">
+              Chưa có log đăng tải cho bài viết này.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button @click="selectedJobModal = false" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-xs">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alpine JS Application Logic -->
+  <script>
+    function appData() {
+      return {
+        activeTab: 'queue',
+        scanning: false,
+        renderingCarousel: false,
+        submittingManual: false,
+        status: {
+          scheduler_running: true,
+          stats: { total: 0, completed: 0, pending: 0, failed: 0 },
+          platforms: {}
+        },
+        jobs: [],
+        filterStatus: 'all',
+        selectedJobModal: false,
+        selectedJob: null,
+
+        // Single folder process
+        singleFolderPath: '',
+        isParentFolder: false,
+        processingFolder: false,
+        scanning: false,
+        dispatching: false,
+
+        // Carousel preview
+        carouselDuration: 3.0,
+        previewVideoUrl: '',
+
+        // Manual form
+        manualForm: {
+          title: '',
+          description: '',
+          tags: '#shorts, #reels, #fyp',
+          platforms: {
+            tiktok: true,
+            youtube: true,
+            facebook: true
+          }
+        },
+
+        // Config state
+        accountsConfig: {
+          tiktok: {},
+          youtube: {},
+          facebook: {}
+        },
+        settings: {
+          general: {},
+          watch_folders: [],
+          defaults: {}
+        },
+        newFolderPath: '',
+        newFolderType: 'video',
+
+        async initApp() {
+          await this.fetchStatus();
+          await this.fetchJobs();
+          await this.fetchConfigs();
+          lucide.createIcons();
+
+          // Refresh status periodically
+          setInterval(() => {
+            this.fetchStatus();
+          }, 10000);
+        },
+
+        async fetchStatus() {
+          try {
+            const res = await fetch('/api/status');
+            this.status = await res.json();
+            this.$nextTick(() => lucide.createIcons());
+          } catch (e) {
+            console.error('Fetch status error:', e);
+          }
+        },
+
+        async fetchJobs() {
+          try {
+            const res = await fetch(`/api/jobs?status=${this.filterStatus}`);
+            this.jobs = await res.json();
+            this.$nextTick(() => lucide.createIcons());
+          } catch (e) {
+            console.error('Fetch jobs error:', e);
+          }
+        },
+
+        async fetchConfigs() {
+          try {
+            const [accRes, setRes] = await Promise.all([
+              fetch('/api/config/accounts'),
+              fetch('/api/config/settings')
+            ]);
+            this.accountsConfig = await accRes.json();
+            this.settings = await setRes.json();
+          } catch (e) {
+            console.error('Fetch configs error:', e);
+          }
+        },
+
+        async toggleScheduler() {
+          await fetch('/api/scheduler/toggle', { method: 'POST' });
+          await this.fetchStatus();
+        },
+
+        async triggerScanNow() {
+          this.scanning = true;
+          try {
+            await fetch('/api/scan-now', { method: 'POST' });
+            setTimeout(async () => {
+              await this.fetchStatus();
+              await this.fetchJobs();
+              this.scanning = false;
+            }, 2000);
+          } catch (e) {
+            this.scanning = false;
+          }
+        },
+
+        async dispatchSchedules() {
+          if (!confirm('Hệ thống sẽ tải lên và cài đặt LÊN LỊCH TRỰC TIẾP trên TikTok, YouTube Shorts và Facebook Reels cho các video sắp tới. Bạn có chắc muốn tiếp tục?')) return;
+          this.dispatching = true;
+          try {
+            const res = await fetch('/api/dispatch-schedules', { method: 'POST' });
+            const data = await res.json();
+            alert(data.message || 'Đã bắt đầu lên lịch trước trên các nền tảng!');
+            setTimeout(async () => {
+              await this.fetchStatus();
+              await this.fetchJobs();
+              this.dispatching = false;
+            }, 3000);
+          } catch (e) {
+            alert('Lỗi: ' + e);
+            this.dispatching = false;
+          }
+        },
+
+        async publishJobNow(jobId) {
+          if (!confirm(`Bạn có chắc chắn muốn đăng bài #${jobId} ngay bây giờ?`)) return;
+          await fetch(`/api/jobs/${jobId}/publish`, { method: 'POST' });
+          alert(`Đã đưa bài #${jobId} vào hàng đợi xuất bản!`);
+          await this.fetchJobs();
+          await this.fetchStatus();
+        },
+
+        async deleteJob(jobId) {
+          if (!confirm(`Bạn có muốn xóa bài đăng #${jobId}?`)) return;
+          await fetch(`/api/jobs/${jobId}`, { method: 'DELETE' });
+          await this.fetchJobs();
+          await this.fetchStatus();
+        },
+
+        async processSingleFolder(publishNow) {
+          if (!this.singleFolderPath.trim()) return;
+          this.processingFolder = true;
+          try {
+            const res = await fetch('/api/folders/process-single', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                folder_path: this.singleFolderPath.trim(),
+                publish_now: publishNow,
+                is_parent_folder: this.isParentFolder
+              })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+              alert(`Đã xử lý xong thư mục: ${data.title} (${publishNow ? 'Đang tiến hành đăng...' : 'Đã nạp vào hàng đợi'})`);
+              this.singleFolderPath = '';
+              await this.fetchJobs();
+              await this.fetchStatus();
+            } else {
+              alert('Lỗi: ' + (data.detail || 'Không thể xử lý thư mục'));
+            }
+          } catch (e) {
+            alert('Lỗi gửi yêu cầu: ' + e);
+          } finally {
+            this.processingFolder = false;
+          }
+        },
+
+        openJobDetails(job) {
+          this.selectedJob = job;
+          this.selectedJobModal = true;
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        appendTag(tag) {
+          if (!this.manualForm.tags) {
+            this.manualForm.tags = tag;
+          } else if (!this.manualForm.tags.includes(tag)) {
+            this.manualForm.tags += `, ${tag}`;
+          }
+        },
+
+        async generateCarouselPreview() {
+          const imgInput = document.getElementById('carouselImagesInput');
+          const coverInput = document.getElementById('carouselCoverInput');
+          const audioInput = document.getElementById('carouselAudioInput');
+
+          if (!imgInput.files.length) {
+            alert('Vui lòng chọn ít nhất một ảnh cho carousel!');
+            return;
+          }
+
+          this.renderingCarousel = true;
+          const formData = new FormData();
+          for (let i = 0; i < imgInput.files.length; i++) {
+            formData.append('images', imgInput.files[i]);
+          }
+          if (coverInput.files.length) {
+            formData.append('cover', coverInput.files[0]);
+          }
+          if (audioInput.files.length) {
+            formData.append('audio', audioInput.files[0]);
+          }
+          formData.append('duration_per_slide', this.carouselDuration);
+
+          try {
+            const res = await fetch('/api/carousel/build-preview', {
+              method: 'POST',
+              body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+              this.previewVideoUrl = data.stream_url;
+              this.renderedPreviewVideoPath = data.video_path;
+            } else {
+              alert('Lỗi tạo video preview: ' + (data.error || 'Unknown error'));
+            }
+          } catch (e) {
+            alert('Lỗi gửi yêu cầu tạo carousel: ' + e);
+          } finally {
+            this.renderingCarousel = false;
+            this.$nextTick(() => lucide.createIcons());
+          }
+        },
+
+        async addPreviewToQueue() {
+          if (!this.renderedPreviewVideoPath) return;
+          const title = prompt('Nhập tiêu đề cho bộ Carousel này:', 'TikTok Carousel mới ' + new Date().toLocaleDateString('vi-VN'));
+          if (!title) return;
+
+          const formData = new FormData();
+          formData.append('title', title);
+          formData.append('description', title);
+          formData.append('tags', '#carousel, #tiktok, #shorts, #fyp');
+          formData.append('platforms', 'tiktok,youtube,facebook');
+          formData.append('existing_video_path', this.renderedPreviewVideoPath);
+
+          const res = await fetch('/api/posts/create-manual', {
+            method: 'POST',
+            body: formData
+          });
+          const data = await res.json();
+          if (data.success) {
+            alert('Đã thêm thành công vào Hàng Đợi Đăng Bài!');
+            this.activeTab = 'queue';
+            await this.fetchJobs();
+            await this.fetchStatus();
+          } else {
+            alert('Lỗi: ' + (data.detail || 'Không thể thêm vào hàng đợi'));
+          }
+        },
+
+        async submitManualPost() {
+          const vInput = document.getElementById('manualVideoInput');
+          const cInput = document.getElementById('manualCoverInput');
+          const aInput = document.getElementById('manualAudioInput');
+
+          if (!vInput.files.length) {
+            alert('Vui lòng chọn file video!');
+            return;
+          }
+
+          this.submittingManual = true;
+          const formData = new FormData();
+          formData.append('title', this.manualForm.title);
+          formData.append('description', this.manualForm.description);
+          formData.append('tags', this.manualForm.tags);
+
+          const selectedPlatforms = Object.keys(this.manualForm.platforms).filter(k => this.manualForm.platforms[k]);
+          formData.append('platforms', selectedPlatforms.join(','));
+
+          formData.append('video_file', vInput.files[0]);
+          if (cInput.files.length) formData.append('cover_file', cInput.files[0]);
+          if (aInput.files.length) formData.append('audio_file', aInput.files[0]);
+
+          try {
+            const res = await fetch('/api/posts/create-manual', {
+              method: 'POST',
+              body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+              alert('Đã tạo bài đăng và đưa vào hàng đợi thành công!');
+              this.activeTab = 'queue';
+              await this.fetchJobs();
+              await this.fetchStatus();
+            } else {
+              alert('Lỗi: ' + (data.detail || 'Không thể tạo bài đăng'));
+            }
+          } catch (e) {
+            alert('Lỗi: ' + e);
+          } finally {
+            this.submittingManual = false;
+          }
+        },
+
+        async saveAccounts() {
+          await fetch('/api/config/accounts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(this.accountsConfig)
+          });
+          alert('Đã lưu cấu hình tài khoản!');
+          await this.fetchStatus();
+        },
+
+        async saveSettings() {
+          await fetch('/api/config/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(this.settings)
+          });
+          alert('Đã lưu cấu hình hệ thống!');
+          await this.fetchStatus();
+        },
+
+        addWatchFolder() {
+          if (!this.newFolderPath.trim()) return;
+          this.settings.watch_folders.push({
+            path: this.newFolderPath.trim(),
+            type: this.newFolderType,
+            enabled: true
+          });
+          this.newFolderPath = '';
+        },
+
+        formatStatus(st) {
+          const map = {
+            'completed': 'Đã đăng xong',
+            'pending': 'Đang chờ',
+            'scheduled': 'Đã lên lịch',
+            'processing': 'Đang xử lý',
+            'failed': 'Thất bại',
+            'partial_failed': 'Một phần lỗi'
+          };
+          return map[st] || st;
+        },
+
+        formatDate(isoStr) {
+          if (!isoStr) return '';
+          const d = new Date(isoStr);
+          return d.toLocaleString('vi-VN', { hour12: false });
+        }
+      }
+    }
+  </script>
+</body>
+</html>

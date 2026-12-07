@@ -1,0 +1,151 @@
+{
+  "week_name": "example_week_template",
+  "video_out_dir": "C:\\MediaMCNA\\Video",
+  "carousel_out_dir": "C:\\MediaMCNA\\Carousel",
+  "items": [
+    {
+      "date": "2026-12-07",
+      "video_time": "11:30:00",
+      "carousel_time": "18:30:00",
+      "video_folder": "1207Video1",
+      "carousel_folder": "1207carousel",
+      "slug": "promptcaching",
+      "cap_name": "Promptcaching",
+      "video": {
+        "title": "Prompt Caching: Tiết kiệm 90% chi phí và 80% độ trễ gọi LLM API! #Shorts",
+        "cover": {
+          "dept_tag": "AI & LLM INFRASTRUCTURE",
+          "kw1": "FULL RECOMPUTE",
+          "vs": "vs",
+          "kw2": "PROMPT CACHING",
+          "sub_title": "KV CACHE TÁI SỬ DỤNG SYSTEM PROMPT",
+          "ribbon_text": "KHÔNG TÍNH TIỀN 2 LẦN CHO CÙNG 1 SYSTEM PROMPT!",
+          "left_col": {
+            "header": "CÁCH CŨ: TÍNH TOÁN LẠI TỪ ĐẦU",
+            "flow_nodes": [
+              ["📜", "System Prompt 2000 tok", "Lặp lại"],
+              ["⚡", "GPU Encode Attention", "Mọi request"],
+              ["💸", "Trả full tiền token", "Độ trễ 1200ms"]
+            ],
+            "pros": ["Không cần cấu hình cache"],
+            "cons": ["Tốn 90% chi phí vô ích", "Độ trễ phản hồi rất cao"]
+          },
+          "right_col": {
+            "header": "CÁCH MỚI: PROMPT CACHING",
+            "flow_nodes": [
+              ["💾", "Prefix Cache trong RAM", "Lưu sẵn KV"],
+              ["🎯", "Cache Hit 98%", "Đọc tức thì"],
+              ["🚀", "Phản hồi chỉ 65ms", "Giảm 90% bill"]
+            ],
+            "pros": ["Tiết kiệm 90% chi phí token", "Tăng tốc phản hồi 80%", "Giữ context dài mượt mà"],
+            "cons": []
+          },
+          "center_badge": {"tag": "CHI PHÍ", "num": "-90", "unit": "%", "sub": "TIẾT KIỆM!"},
+          "code_title": "Cấu hình Prompt Caching (Anthropic API):",
+          "code_body": "response = client.messages.create(\n    model=\"claude-3-5-sonnet\",\n    system=[{\"type\": \"text\", \"text\": LARGE_DOC, \"cache_control\": {\"type\": \"ephemeral\"}}],\n    messages=[{\"role\": \"user\", \"content\": query}]\n)",
+          "quote_lead": "NGUYÊN TẮC TỐI ƯU LLM:",
+          "quote_main": "“DON'T PAY TWICE · CACHE PREFIX.”",
+          "takeaways": ["LƯU KV PREFIX VÀO RAM", "GIẢM 90% CHI PHÍ TOKEN", "CẮT GIẢM 80% LATENCY"]
+        },
+        "meta": "# Meta — Prompt Caching\n**Tiêu đề:** Prompt Caching: Tiết kiệm 90% chi phí và 80% độ trễ gọi LLM API! #Shorts\n",
+        "caption": "Prompt Caching: Tiết kiệm 90% chi phí và 80% độ trễ gọi LLM API! 🚀\n\n👉 Học tư duy kiến trúc AI nâng cao cùng MCNA Technology School!\n#LeVietDang #DA #PromptCaching #LLM #SystemDesign #MCNA #Shorts\n"
+      },
+      "carousel": {
+        "title": "[SENIOR CHEAT SHEET] Prompt Caching: Tiết kiệm 90% chi phí & 80% độ trễ LLM",
+        "caption": "[SENIOR CHEAT SHEET] Prompt Caching: Tiết kiệm 90% chi phí & 80% độ trễ LLM\n\n#PromptCaching #LLM #GenerativeAI #SystemDesign #MCNA",
+        "slides": [
+          {
+            "layout": "cover",
+            "eyebrow": "AI & LLM ARCHITECTURE",
+            "headline_lines": [
+              [["PROMPT CACHING:", "navy"]],
+              [["TIẾT KIỆM 90% CHI PHÍ", "navy"]],
+              [["VÀ 80% ĐỘ TRỄ LLM", "gradient"]]
+            ],
+            "subtext": "Gọi API LLM liên tục mang theo System Prompt dài khiến GPU encode Attention lại từ đầu? Kỹ thuật Prompt Caching giúp giảm 90% chi phí token.",
+            "hero_glyph": "api",
+            "journey_steps": [["file", "2000 Tok Prompt"], ["layers", "Prefix KV Cache"], ["rocket", "90% Cost Cut"]]
+          },
+          {
+            "layout": "list",
+            "eyebrow": "VẤN ĐỀ FULL RECOMPUTE",
+            "headline_lines": [[["KHI GỌI LLM ", "navy"]], [["KHÔNG DÙNG CACHE: ", "gradient"], ["LÃNG PHÍ LỚN", "navy"]]],
+            "items": [
+              ["file", "Re-encode Attention liên tục:", "System prompt 2000 token bị tính toán lại trên GPU ở mọi request."],
+              ["chart", "Độ trễ tăng vọt (1200ms+):", "Người dùng phải chờ lâu khi tương tác chatbot hoặc RAG context dài."],
+              ["layers", "Hóa đơn API tăng nhanh:", "Chi phí token bị tính lặp lại 100% dù prefix không đổi."]
+            ]
+          },
+          {
+            "layout": "definition",
+            "eyebrow": "BẢN CHẤT CÔNG NGHỆ",
+            "headline_lines": [[["PROMPT CACHING: ", "navy"]], [["TÁI SỬ DỤNG KV CACHE ", "gradient"], ["TRONG GPU RAM", "navy"]]],
+            "body_text": "Prompt Caching lưu trữ ma trận Key-Value (KV Cache) của phần prompt cố định trong GPU RAM. Request mới cùng tiền tố đọc thẳng từ RAM và chỉ tính tiền token mới.",
+            "glyph": "robot",
+            "icon_variant": "grad"
+          },
+          {
+            "layout": "list",
+            "eyebrow": "ĐIỀU KIỆN KÍCH HOẠT",
+            "headline_lines": [[["3 TIÊU CHUẨN ", "navy"]], [["KÍCH HOẠT ", "gradient"], ["PROMPT CACHE", "navy"]]],
+            "items": [
+              ["check", "Độ dài prefix tối thiểu:", "Anthropic yêu cầu tối thiểu 1.024 token."],
+              ["check", "Tiền tố tĩnh đặt trước:", "Đặt System prompt, Tool schema, Few-shot ở đầu trước câu hỏi user."],
+              ["check", "Gắn breakpoint cache_control:", "Đánh dấu ephemeral ở điểm cuối tiền tố tĩnh."]
+            ]
+          },
+          {
+            "layout": "process",
+            "eyebrow": "QUY TRÌNH HOẠT ĐỘNG",
+            "headline_lines": [[["3 BƯỚC THỰC THI ", "navy"]], [["TRONG ", "navy"], ["GPU RAM", "gradient"]]],
+            "steps": [
+              ["file", "1. Đánh dấu Prefix tĩnh", "System Prompt và context được đánh dấu breakpoint để lưu vào GPU RAM."],
+              ["loop", "2. Cache Lookup tại Gateway", "Model khớp hash tiền tố và nạp KV vectors trong 0ms."],
+              ["rocket", "3. Xử lý Token mới", "GPU chỉ encode câu hỏi mới của user, giảm 90% chi phí."]
+            ]
+          },
+          {
+            "layout": "code_example",
+            "eyebrow": "CODE THỰC CHIẾN",
+            "headline_lines": [[["CẤU HÌNH PROMPT CACHE ", "navy"]], [["VỚI ", "gradient"], ["ANTHROPIC API", "navy"]]],
+            "code_tokens": [
+              [["import ", "KEYWORD"], ["anthropic", "PLAIN"]],
+              [["client = anthropic.Anthropic()", "PLAIN"]],
+              [["resp = client.messages.create(", "PLAIN"]],
+              [["    model=", "PLAIN"], ["'claude-3-5-sonnet'", "STRING"], [",", "PLAIN"]],
+              [["    system=[{", "PLAIN"]],
+              [["        'type': ", "PLAIN"], ["'text'", "STRING"], [", 'text': SYSTEM_DOC,", "PLAIN"]],
+              [["        'cache_control': {'type': ", "PLAIN"], ["'ephemeral'", "STRING"], ["}", "PLAIN"]],
+              [["    }],", "PLAIN"]],
+              [["    messages=[{'role': ", "PLAIN"], ["'user'", "STRING"], [", 'content': query}]", "PLAIN"]],
+              [[")", "PLAIN"]]
+            ],
+            "explains": [
+              ["check", "Request đầu tạo cache (chi phí viết 125%)."],
+              ["check", "Request sau đọc cache giảm 90% chi phí và phản hồi trong 65ms!"]
+            ]
+          },
+          {
+            "layout": "definition",
+            "eyebrow": "TRIẾT LÝ HỆ THỐNG",
+            "headline_lines": [[["DON'T PAY TWICE ", "navy"]], [["FOR STATIC CONTEXT: ", "gradient"], ["TẬN DỤNG CACHE", "navy"]]],
+            "body_text": "Chi phí suy luận là rào cản lớn nhất khi mở rộng sản phẩm AI. Prompt Caching biến tính toán lặp lại thành tra cứu bộ nhớ tức thì.",
+            "glyph": "spark",
+            "icon_variant": "grad"
+          },
+          {
+            "layout": "closing",
+            "eyebrow": "3 ĐIỀU CẦN NHỚ",
+            "points": [
+              "Đặt toàn bộ nội dung tĩnh (system prompt, schema) ở đầu prompt.",
+              "Đảm bảo prefix đạt ngưỡng tối thiểu 1.024 token.",
+              "Theo dõi metric cache_read_input_tokens để đo lường chi phí tiết kiệm."
+            ],
+            "headline_lines": [[["BẠN ĐÃ BẬT PROMPT CACHE", "white"]], [["CHO AI AGENT ", "cyan"], ["CHƯA?", "white"]]],
+            "subtext": "Nâng cấp tư duy Kiến trúc AI thực chiến cùng MCNA Technology School."
+          }
+        ]
+      }
+    }
+  ]
+}

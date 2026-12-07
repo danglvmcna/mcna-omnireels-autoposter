@@ -1,0 +1,42 @@
+{
+  "tiktok": {
+    "auth_mode": "browser_cookies",
+    "cookies_file": "data/sessions/tiktok_cookies.json",
+    "browser_profile": "data/sessions/tiktok_profile",
+    "api_app_id": "",
+    "api_client_key": "",
+    "api_client_secret": "",
+    "api_access_token": "",
+    "enabled": true
+  },
+  "youtube": {
+    "auth_mode": "browser_cookies",
+    "client_secrets_file": "config/client_secret.json",
+    "token_file": "data/sessions/youtube_token.json",
+    "channel_id": "UCRuT69K37xnOkwTnfSKCihg",
+    "default_category_id": "22",
+    "enabled": true
+  },
+  "facebook": {
+    "auth_mode": "browser_cookies",
+    "page_id": "100063889662100",
+    "page_url": "https://www.facebook.com/mciconsultingandanalytics/",
+    "page_name": "Data Analytics Vietnam - Có gì hay?",
+    "page_access_token": "",
+    "asset_id": "105146938044782",
+    "cookies_file": "data/sessions/facebook_cookies.json",
+    "browser_profile": "data/sessions/facebook_profile",
+    "enabled": true
+  },
+  "facebook_2": {
+    "auth_mode": "browser_cookies",
+    "page_id": "61566030839191",
+    "page_url": "https://www.facebook.com/mcnatechnologyschool/",
+    "page_name": "MCNA Technology School",
+    "page_access_token": "",
+    "asset_id": "446782928512759",
+    "cookies_file": "data/sessions/facebook_2_cookies.json",
+    "browser_profile": "data/sessions/facebook_2_profile",
+    "enabled": true
+  }
+}
