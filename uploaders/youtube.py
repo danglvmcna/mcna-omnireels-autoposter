@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Optional, Dict, Any, List
 
 from uploaders.base import BaseUploader, UploadResult
+from uploaders.youtube_schedule import set_schedule_datetime, time_input_selector
 
 logger = logging.getLogger("uploader.youtube")
 logger.setLevel(logging.INFO)
@@ -468,48 +469,27 @@ class YouTubeShortsUploader(BaseUploader):
                     }""")
                     time.sleep(2)
 
-                    # 1. Set Time
-                    time_str = scheduled_at.strftime("%H:%M")
-                    try:
-                        time_input = page.locator('ytcp-uploads-dialog ytcp-time-of-day-picker input, ytcp-uploads-dialog input.tp-yt-paper-input').last
-                        if time_input.is_visible():
-                            time_input.click()
-                            time_input.press("Control+A")
-                            time_input.fill(time_str)
-                            time_input.press("Enter")
-                            time.sleep(1)
-                            logger.info(f"Đã đặt giờ phát sóng YouTube: {time_str}")
-                    except Exception as te:
-                        logger.warning(f"Lỗi nhập giờ phát YouTube: {te}")
-
-                    # 2. Set Date
-                    try:
-                        date_trigger = page.locator('ytcp-uploads-dialog #datepicker-trigger').first
-                        if date_trigger.is_visible():
-                            cur_txt = date_trigger.inner_text().strip()
-                            target_d_str = f"{scheduled_at.day} thg {scheduled_at.month}"
-                            if target_d_str not in cur_txt:
-                                date_trigger.click(force=True)
-                                time.sleep(1)
-                                target_day = str(scheduled_at.day)
-                                clicked_day = page.evaluate("""(targetDay) => {
-                                    const days = Array.from(document.querySelectorAll('ytcp-date-picker .calendar-day:not(.disabled)'));
-                                    for (const d of days) {
-                                        if (d.innerText.trim() === targetDay) {
-                                            d.click();
-                                            return true;
-                                        }
-                                    }
-                                    return false;
-                                }""", target_day)
-                                if not clicked_day:
-                                    day_el = page.locator(f'ytcp-date-picker .calendar-day:not(.disabled):text-is("{target_day}")').first
-                                    if day_el.is_visible():
-                                        day_el.click(force=True)
-                                time.sleep(1)
-                            logger.info(f"Đã xác nhận ngày phát YouTube: {scheduled_at.strftime('%d/%m/%Y')}")
-                    except Exception as de:
-                        logger.warning(f"Lỗi chọn ngày phát YouTube: {de}")
+                    # Set date + time, then read both back. Never press Schedule on a mismatch:
+                    # YouTube ignores JS clicks on calendar days and would silently keep its default date.
+                    sched_check = set_schedule_datetime(
+                        page,
+                        trigger=page.locator('ytcp-uploads-dialog #datepicker-trigger').first,
+                        time_input=page.locator(time_input_selector('ytcp-uploads-dialog')).first,
+                        dt=scheduled_at,
+                    )
+                    if not sched_check.ok:
+                        draft_id = None
+                        try:
+                            draft_id = page.evaluate("() => { const d = document.querySelector('ytcp-uploads-dialog'); return d ? d.getAttribute('video-id') : null; }")
+                        except Exception:
+                            pass
+                        msg = (f"Không đặt được lịch YouTube đúng {scheduled_at.strftime('%d/%m/%Y %H:%M')}: "
+                               f"Studio hiển thị '{sched_check.date_label} {sched_check.time_value}'. "
+                               f"Đã KHÔNG bấm Lên lịch; video {draft_id or '(chưa có id)'} còn là bản nháp riêng tư — xoá bản nháp này trước khi retry.")
+                        logger.error(msg)
+                        context.close()
+                        return UploadResult(platform="youtube", success=False, error_message=msg)
+                    logger.info(f"Đã xác nhận lịch YouTube: {sched_check.date_label} {sched_check.time_value}")
 
                     time.sleep(2)
                 else:
